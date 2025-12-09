@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Замовники</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background: #f8f9fa;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px;
+    }
+    .card {
+      width: 650px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      border: 1px solid #e0e0e0;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #1d283a;
+    }
+    .sub {
+      font-size: 14px;
+      color: #6c757d;
+      margin-bottom: 16px;
+    }
+    label {
+      font-size: 14px;
+      color: #6c757d;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #ced4da;
+      padding: 8px 12px;
+      background: #fff;
+      color: #333;
+      font: inherit;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    button {
+      font: inherit;
+      border-radius: 8px;
+      padding: 8px 16px;
+      border: none;
+      cursor: pointer;
+      background: #007bff;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,123,255,0.2);
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+    .secondary {
+      background: #6c757d;
+      box-shadow: none;
+    }
+    .link {
+      font-size: 14px;
+      color: #007bff;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+    .list-container {
+      max-height: 500px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+    .list-container table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .list-container th, .list-container td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .list-container th {
+      background: #f8f9fa;
+      color: #6c757d;
+    }
+    .list-container tbody tr {
+      background: #fff;
+    }
+    .list-container tbody tr:nth-child(even) {
+      background: #f8f9fa;
+    }
+    .pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #007bff;
+      color: #fff;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="link" onclick="location.href='index.html'">← Головна</span>
+    <h1>Замовники</h1>
+    <div class="sub">Код генерується автоматично: 001, 002, ...</div>
+
+    <label>Назва замовника</label>
+    <input id="name" placeholder="Напр. JYSK">
+    <button onclick="addCustomer()">Створити замовника</button>
+
+    <div class="list-container">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">ID</th>
+            <th style="width:80px;">Код</th>
+            <th>Назва</th>
+          </tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const KEY_CUSTOMERS='pdm_customers_v1';
+    function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s?JSON.parse(s):[];}
+    function saveCustomers(a){localStorage.setItem(KEY_CUSTOMERS,JSON.stringify(a));}
+    function genCode(){
+      const list=loadCustomers();
+      if(!list.length) return "001";
+      const max=Math.max(...list.map(c=>Number(c.code)));
+      return String(max+1).padStart(3,'0');
+    }
+    function addCustomer(){
+      const name=document.getElementById('name').value.trim();
+      if(!name){alert('Введіть назву замовника');return;}
+      const list=loadCustomers();
+      const nextId=list.length?Math.max(...list.map(c=>c.id))+1:1;
+      const code=genCode();
+      list.push({id:nextId,code,name});
+      saveCustomers(list);
+      document.getElementById('name').value='';
+      render();
+    }
+    function render(){
+      const body=document.getElementById('body');
+      const list=loadCustomers();
+      body.innerHTML='';
+      list.forEach(c=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${c.id}</td><td>${c.code}</td><td>${c.name}</td>`;
+        body.appendChild(tr);
+      });
+    }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Використання деталі</title>
+  <style>
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1d283a 0,#020617 55%);color:#e5e7eb;
+      min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px;}
+    .card{width:1000px;background:#020617;border-radius:18px;padding:18px 22px 24px;
+      box-shadow:0 10px 25px rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.28);}
+    h1{margin:0 0 6px;font-size:20px;}
+    .sub{font-size:12px;color:#9ca3af;margin-bottom:12px;}
+    .link{font-size:12px;color:#38bdf8;cursor:pointer;text-decoration:underline;margin-bottom:8px;display:inline-block;}
+    table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+    th,td{padding:4px 6px;border-bottom:1px solid rgba(15,23,42,0.95);}
+    th{text-align:left;background:#020617;color:#9ca3af;}
+    tbody tr{background:rgba(15,23,42,0.85);}
+    tbody tr:nth-child(even){background:rgba(15,23,42,0.75);}
+    .count{font-size:11px;padding:2px 6px;border-radius:999px;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="link" onclick="goBack()">← До списку деталей</span>
+    <h1 id="title">Використання деталі</h1>
+    <div class="sub" id="subtitle"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:110px;">Код виробу</th>
+          <th>Назва виробу</th>
+          <th style="width:160px;">Замовник</th>
+          <th style="width:80px;">Кількість</th>
+        </tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+
+<script>
+const KEY_PRODUCTS='pdm_products_v1';
+const KEY_DETAILS='pdm_details_v1';
+const KEY_CUSTOMERS='pdm_customers_v1';
+
+function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s?JSON.parse(s):[];}
+function loadDetails(){const s=localStorage.getItem(KEY_DETAILS);return s?JSON.parse(s):[];}
+function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s?JSON.parse(s):[];}
+
+function getDetailId(){
+  const p=new URLSearchParams(location.search);
+  return Number(p.get('detailId')||0);
+}
+
+function init(){
+  const detailId=getDetailId();
+  if(!detailId){alert('Нема detailId в адресі');return;}
+  const details=loadDetails();
+  const det=details.find(d=>d.id===detailId);
+  if(!det){alert('Деталь не знайдено');return;}
+  const products=loadProducts();
+  const customers=loadCustomers();
+  const mapCust=Object.fromEntries(customers.map(c=>[c.id,c]));
+
+  document.getElementById('title').textContent='Використання деталі: '+det.name;
+  document.getElementById('subtitle').textContent='Номер: '+det.number;
+
+  const body=document.getElementById('body');
+  body.innerHTML='';
+  products.forEach(p=>{
+    const count=(p.detailLines||[]).filter(l=>l.detailId===detailId).length;
+    if(count){
+      const c=mapCust[p.customerId];
+      const custStr=c?`${c.code} · ${c.name}`:'—';
+      const tr=document.createElement('tr');
+      tr.innerHTML=
+        `<td>${p.code}</td>
+         <td>${p.name}</td>
+         <td>${custStr}</td>
+         <td><span class="count">${count}</span></td>`;
+      body.appendChild(tr);
+    }
+  });
+}
+
+function goBack(){
+  history.back();
+}
+
+init();
+</script>
+</body>
+</html>

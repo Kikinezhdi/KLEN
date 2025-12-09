@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Зміни виробу</title>
+  <style>
+    :root {
+      --accent:#38bdf8; --accent2:#818cf8; --text:#e5e7eb; --muted:#9ca3af;
+      --radius:10px; --shadow:0 10px 25px rgba(15,23,42,0.8); --tr:180ms ease-out;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;
+      padding:24px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1d283a 0,#020617 55%);color:var(--text);
+    }
+    .card{
+      width:900px;background:#020617;border-radius:18px;box-shadow:var(--shadow);
+      padding:18px 22px 24px;border:1px solid rgba(148,163,184,0.28);
+    }
+    h1{margin:0 0 4px;font-size:20px;}
+    .sub{font-size:12px;color:var(--muted);margin-bottom:12px;}
+    button{
+      font:inherit;border-radius:8px;padding:6px 11px;border:none;cursor:pointer;
+      display:inline-flex;align-items:center;gap:6px;transition:transform 120ms ease-out,box-shadow var(--tr),background var(--tr);
+    }
+    button.back{background:rgba(148,163,184,0.15);color:var(--text);margin-bottom:10px;}
+    button.back:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,23,42,0.9);}
+    button.primary{
+      background:linear-gradient(135deg,var(--accent),var(--accent2));color:#020617;font-weight:600;
+      box-shadow:0 8px 20px rgba(129,140,248,0.4);
+    }
+    button.primary:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(129,140,248,0.6);}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px;}
+    input,textarea{
+      width:100%;border-radius:var(--radius);border:1px solid rgba(148,163,184,0.35);
+      padding:6px 8px;background:rgba(15,23,42,0.9);color:var(--text);font:inherit;outline:none;
+      transition:border-color var(--tr),box-shadow var(--tr),background 140ms;
+    }
+    input:focus,textarea:focus{
+      border-color:var(--accent);box-shadow:0 0 0 1px rgba(56,189,248,0.5);background:#020617;
+    }
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:10px;}
+    .box{
+      background:radial-gradient(circle at top left,rgba(56,189,248,0.12),transparent 55%);
+      border-radius:var(--radius);padding:10px 12px 12px;border:1px solid rgba(148,163,184,0.3);
+    }
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;}
+    th,td{padding:5px 7px;border-bottom:1px solid rgba(15,23,42,0.95);}
+    th{text-align:left;background:#020617;color:var(--muted);}
+    tbody tr{background:rgba(15,23,42,0.85);transition:background 140ms,transform 140ms;}
+    tbody tr:nth-child(even){background:rgba(15,23,42,0.75);}
+    tbody tr:hover{background:rgba(30,64,175,0.65);transform:translateY(-1px);}
+    .pill{
+      padding:2px 7px;border-radius:999px;font-size:11px;
+      background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <button class="back" onclick="goBack()">← До виробів</button>
+    <h1 id="title">Зміни</h1>
+    <div class="sub" id="subtitle"></div>
+
+    <div class="box">
+      <div style="font-size:13px;margin-bottom:6px;font-weight:600;">Нова зміна</div>
+      <div class="grid">
+        <div>
+          <label>Нова версія</label>
+          <input id="newVersion" placeholder="напр. 1.1">
+        </div>
+        <div>
+          <label>Автор</label>
+          <input id="newAuthor" placeholder="ПІБ / ініціали">
+        </div>
+        <div style="grid-column:1 / -1;">
+          <label>Опис зміни</label>
+          <textarea id="newDesc" rows="3" placeholder="Що змінено у виробі / деталях"></textarea>
+        </div>
+      </div>
+      <button class="primary" onclick="addChange()">＋ Зберегти зміну</button>
+    </div>
+
+    <div class="box" style="margin-top:14px;max-height:320px;overflow:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:13px;font-weight:600;">Історія змін</span>
+        <span id="countBadge" style="font-size:11px;color:var(--muted);"></span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Дата</th><th>Версія</th><th>Автор</th><th>Опис</th></tr>
+        </thead>
+        <tbody id="changesBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+const KEY_PRODUCTS='pdm_products_v1';
+const KEY_CUSTOMERS='pdm_customers_v1';
+const KEY_CHANGES='pdm_changes_v1';
+
+function getProductId(){
+  const p=new URLSearchParams(location.search);
+  return Number(p.get('productId')||0);
+}
+function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s?JSON.parse(s):[];}
+function saveProducts(a){localStorage.setItem(KEY_PRODUCTS,JSON.stringify(a));}
+function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s?JSON.parse(s):[];}
+function loadChanges(){const s=localStorage.getItem(KEY_CHANGES);return s?JSON.parse(s):[];}
+function saveChanges(a){localStorage.setItem(KEY_CHANGES,JSON.stringify(a));}
+
+let product;
+
+function init(){
+  const id=getProductId();
+  if(!id){alert('Нема ID виробу в адресі');return;}
+  const products=loadProducts();
+  const customers=loadCustomers();
+  product=products.find(p=>p.id===id);
+  if(!product){alert('Виріб не знайдено');return;}
+  const cust=customers.find(c=>c.id===product.customerId);
+  document.getElementById('title').textContent='Зміни: '+product.name;
+  document.getElementById('subtitle').textContent=
+    `Код ${product.code} · замовник ${cust? (cust.code+' · '+cust.name):'—'} · поточна версія v${product.version}`;
+  renderChanges();
+}
+
+function renderChanges(){
+  const body=document.getElementById('changesBody');
+  const all=loadChanges().filter(c=>c.productId===product.id);
+  document.getElementById('countBadge').textContent=all.length+' запис(ів)';
+  body.innerHTML='';
+  all.forEach(c=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=
+      `<td>${c.date}</td>
+       <td><span class="pill">v${c.version}</span></td>
+       <td>${c.author}</td>
+       <td>${c.description}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+function addChange(){
+  const v=document.getElementById('newVersion').value.trim();
+  const a=document.getElementById('newAuthor').value.trim()||'user';
+  const d=document.getElementById('newDesc').value.trim();
+  if(!v||!d){alert('Версія та опис обовʼязкові');return;}
+  const changes=loadChanges();
+  const nextId=changes.length?Math.max(...changes.map(c=>c.id))+1:1;
+  changes.push({
+    id:nextId,
+    productId:product.id,
+    version:v,
+    author:a,
+    description:d,
+    date:new Date().toISOString().slice(0,10)
+  });
+  saveChanges(changes);
+  const products=loadProducts();
+  const p=products.find(x=>x.id===product.id);
+  if(p){p.version=v;saveProducts(products);product=p;}
+  document.getElementById('newVersion').value='';
+  document.getElementById('newDesc').value='';
+  renderChanges();
+}
+
+function goBack(){window.location.href='products.html';}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Деталі</title>
+  <style>
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#1d283a 0,#020617 55%);color:#e5e7eb;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px;}
+    .card{width:1100px;background:#020617;border-radius:18px;padding:18px 22px 24px;box-shadow:0 10px 25px rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.28);}
+    h1{margin:0 0 6px;font-size:20px;}
+    .sub{font-size:12px;color:#9ca3af;margin-bottom:12px;}
+    .link{font-size:12px;color:#38bdf8;cursor:pointer;text-decoration:underline;margin-bottom:8px;display:inline-block;}
+    input{border-radius:8px;border:1px solid rgba(148,163,184,0.35);padding:6px 8px;background:rgba(15,23,42,0.9);color:#e5e7eb;font:inherit;outline:none;margin-bottom:8px;}
+    button{font:inherit;border-radius:8px;padding:7px 13px;border:none;cursor:pointer;background:linear-gradient(135deg,#38bdf8,#22c55e);color:#020617;font-weight:600;box-shadow:0 8px 20px rgba(56,189,248,0.4);margin-bottom:8px;margin-right:6px;}
+    .small{font-size:11px;padding:4px 8px;background:rgba(30,64,175,0.9);color:#e5e7eb;box-shadow:none;}
+    table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
+    th,td{padding:4px 6px;border-bottom:1px solid rgba(15,23,42,0.95);}
+    th{text-align:left;background:#020617;color:#9ca3af;}
+    tbody tr{background:rgba(15,23,42,0.85);}
+    tbody tr:nth-child(even){background:rgba(15,23,42,0.75);}
+    .hist{margin-top:10px;font-size:11px;color:#9ca3af;max-height:150px;overflow:auto;border-top:1px solid rgba(148,163,184,0.25);padding-top:6px;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="link" onclick="location.href='index.html'">← Головна</span>
+    <h1>Деталі</h1>
+    <div class="sub">Список усіх деталей. Можна редагувати, дивитися історію та використання у виробах.</div>
+
+    <div>
+      <button onclick="location.href='detail_edit.html'">Створити нову деталь</button>
+    </div>
+
+    <div>
+      <input id="search" placeholder="Пошук по назві або номеру" oninput="render()">
+      <span id="info" style="font-size:12px;color:#9ca3af;"></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:70px;">№</th>
+          <th>Назва</th>
+          <th>Розміри</th>
+          <th style="width:80px;">Ревізія</th>
+          <th style="width:200px;">Використання</th>
+          <th style="width:180px;">Дія</th>
+        </tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+
+    <div class="hist" id="histBox" style="display:none;"></div>
+  </div>
+
+<script>
+const KEY_DETAILS='pdm_details_v1';
+const KEY_PRODUCTS='pdm_products_v1';
+
+function loadDetails(){const s=localStorage.getItem(KEY_DETAILS);return s?JSON.parse(s):[];}
+function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s?JSON.parse(s):[];}
+
+function render(){
+  const body=document.getElementById('body');
+  const search=document.getElementById('search').value.trim().toLowerCase();
+  const details=loadDetails();
+  const products=loadProducts();
+
+  const list=details.filter(d=>{
+    return !search ||
+      (d.name||'').toLowerCase().includes(search) ||
+      (d.number||'').toLowerCase().includes(search);
+  });
+  document.getElementById('info').textContent='Деталей: '+list.length;
+  body.innerHTML='';
+  list.forEach(d=>{
+    const usedIn=products.filter(p=>(p.detailLines||[]).some(l=>l.detailId===d.id));
+    const countTotal=products.reduce((acc,p)=>
+      acc+(p.detailLines||[]).filter(l=>l.detailId===d.id).length,0);
+    const tr=document.createElement('tr');
+    tr.innerHTML=
+      `<td>${d.number||''}</td>
+       <td>${d.name}</td>
+       <td>${d.dimensions||''}</td>
+       <td>${d.revision||d.history?.length||1}</td>
+       <td>${usedIn.length? usedIn.map(p=>p.name).join(', ') : '—'} (шт: ${countTotal})</td>
+       <td>
+         <button class="small" onclick="openEdit(${d.id})">Редагувати</button>
+         <button class="small" onclick="showHist(${d.id})">Історія</button>
+         <button class="small" onclick="location.href='detail_uses.html?detailId=${d.id}'">Де використовується</button>
+       </td>`;
+    body.appendChild(tr);
+  });
+}
+function openEdit(id){location.href='detail_edit.html?detailId='+id;}
+
+function showHist(id){
+  const list=loadDetails();
+  const det=list.find(d=>d.id===id);
+  const box=document.getElementById('histBox');
+  if(!det||!det.history||!det.history.length){
+    box.style.display='block';
+    box.innerHTML='Історія для цієї деталі відсутня.';
+    return;
+  }
+  box.style.display='block';
+  box.innerHTML='<div style="font-weight:600;margin-bottom:4px;">Історія змін деталі "'+det.name+'" (поточна ревізія '+det.revision+')</div>';
+  det.history.slice().reverse().forEach(h=>{
+    const div=document.createElement('div');
+    div.textContent=`rev ${h.rev} · ${h.date} · ${h.author}: ${h.comment}`;
+    box.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>

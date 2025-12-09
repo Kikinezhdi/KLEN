@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Виріб</title>
+  <style>
+    body{
+      margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1d283a 0,#020617 55%);
+      color:#e5e7eb;min-height:100vh;display:flex;justify-content:center;
+      align-items:flex-start;padding:24px;
+    }
+    .card{
+      width:650px;background:#020617;border-radius:18px;padding:18px 22px 24px;
+      box-shadow:0 10px 25px rgba(15,23,42,0.8);
+      border:1px solid rgba(148,163,184,0.28);
+    }
+    h1{margin:0 0 6px;font-size:20px;}
+    .sub{font-size:12px;color:#9ca3af;margin-bottom:12px;}
+    label{font-size:12px;color:#9ca3af;display:block;margin-bottom:2px;}
+    input,select{
+      width:100%;border-radius:8px;border:1px solid rgba(148,163,184,0.35);
+      padding:6px 8px;background:rgba(15,23,42,0.9);color:#e5e7eb;
+      font:inherit;outline:none;margin-bottom:8px;
+    }
+    button{
+      font:inherit;border-radius:8px;padding:7px 13px;border:none;cursor:pointer;
+      background:linear-gradient(135deg,#38bdf8,#22c55e);color:#020617;font-weight:600;
+      box-shadow:0 8px 20px rgba(56,189,248,0.4);margin-right:8px;margin-top:4px;
+    }
+    .secondary{background:rgba(148,163,184,0.18);color:#e5e7eb;box-shadow:none;}
+    .link{font-size:12px;color:#38bdf8;cursor:pointer;text-decoration:underline;
+      margin-top:10px;display:inline-block;}
+    .pill{
+      padding:2px 7px;border-radius:999px;font-size:11px;
+      background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);
+      color:#bae6fd;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Новий виріб</h1>
+    <div class="sub" id="subtitle">
+      КОД = код замовника (3 цифри) + номер виробу (5 цифр). Номер генерується автоматично.
+    </div>
+
+    <label>Замовник</label>
+    <select id="customerSelect"></select>
+
+    <label>Назва виробу</label>
+    <input id="prodName" placeholder="Шафа Комфорт">
+
+    <div id="codeInfo" style="font-size:12px;color:#9ca3af;margin-bottom:8px;"></div>
+
+    <button onclick="saveProduct()">Зберегти</button>
+    <button class="secondary" onclick="goBack()">Повернутись</button>
+
+    <div class="link" onclick="location.href='index.html'">← До списку виробів</div>
+  </div>
+
+<script>
+const KEY_CUSTOMERS='pdm_customers_v1';
+const KEY_PRODUCTS='pdm_products_v1';
+
+let currentProductId=null;
+let isDirty=false;
+
+function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s?JSON.parse(s):[];}
+function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s?JSON.parse(s):[];}
+function saveProducts(a){localStorage.setItem(KEY_PRODUCTS,JSON.stringify(a));}
+
+function getProductIdFromUrl(){
+  const p=new URLSearchParams(location.search);
+  return p.get('productId') ? Number(p.get('productId')) : null;
+}
+
+function genProductNumber(){
+  const list=loadProducts();
+  if(!list.length) return "00001";
+  const max=Math.max(...list.map(p=>Number(p.productNumber||"0")));
+  return String(max+1).padStart(5,'0');
+}
+
+function fillCustomers(){
+  const sel=document.getElementById('customerSelect');
+  const customers=loadCustomers();
+  if(!customers.length){
+    sel.innerHTML='<option value="">Немає замовників</option>';
+    return;
+  }
+  sel.innerHTML='<option value="">Оберіть...</option>'+
+    customers.map(c=>`<option value="${c.id}">${c.code} · ${c.name}</option>`).join('');
+}
+
+function updateCodePreview(){
+  const custId=Number(document.getElementById('customerSelect').value);
+  const customers=loadCustomers();
+  const cust=customers.find(c=>c.id===custId);
+  let txt='Код виробу буде згенеровано після вибору замовника.';
+  if(cust){
+    const num=currentProductId
+      ? (loadProducts().find(p=>p.id===currentProductId)?.productNumber || '?????')
+      : genProductNumber();
+    txt=`Попередній код: <span class="pill">${cust.code}${num}</span>`;
+  }
+  document.getElementById('codeInfo').innerHTML=txt;
+}
+
+function init(){
+  currentProductId=getProductIdFromUrl();
+  fillCustomers();
+  const nameEl=document.getElementById('prodName');
+  const custEl=document.getElementById('customerSelect');
+  [nameEl,custEl].forEach(el=>el.addEventListener('input',()=>{isDirty=true;updateCodePreview();}));
+
+  if(currentProductId){
+    const prods=loadProducts();
+    const custs=loadCustomers();
+    const p=prods.find(x=>x.id===currentProductId);
+    if(p){
+      document.getElementById('title').textContent='Редагування виробу';
+      document.getElementById('subtitle').textContent='Поточний код: '+p.code;
+      nameEl.value=p.name||'';
+      if(p.customerId) custEl.value=String(p.customerId);
+      const cust=custs.find(c=>c.id===p.customerId);
+      document.getElementById('codeInfo').innerHTML=
+        `Код: <span class="pill">${p.code}</span> (${cust?cust.code+' · '+cust.name:'без замовника'})`;
+      isDirty=false;
+    }
+  }else{
+    updateCodePreview();
+  }
+}
+
+function saveProduct(){
+  const name=document.getElementById('prodName').value.trim();
+  const custId=Number(document.getElementById('customerSelect').value);
+  if(!name||!custId){alert('Замовник і назва обовʼязкові');return;}
+  const customers=loadCustomers();
+  const cust=customers.find(c=>c.id===custId);
+  if(!cust){alert('Невірний замовник');return;}
+
+  const prods=loadProducts();
+  let p;
+  if(currentProductId){
+    p=prods.find(x=>x.id===currentProductId);
+    if(!p){alert('Виріб не знайдено');return;}
+    p.name=name;
+    p.customerId=custId;
+  }else{
+    const nextId=prods.length?Math.max(...prods.map(x=>x.id))+1:1;
+    const productNumber=genProductNumber();
+    const code=cust.code+productNumber;
+    p={
+      id:nextId,
+      code,
+      customerId:custId,
+      productNumber,
+      name,
+      version:'1.0',
+      status:'Активний',
+      detailLines:[]
+    };
+    prods.push(p);
+  }
+
+  saveProducts(prods);
+  isDirty=false;
+  alert('Виріб збережено: '+(p.code||'')+' · '+p.name);
+
+  if(!currentProductId){
+    location.href='product_details.html?productId='+p.id;
+  }else{
+    location.href='index.html';
+  }
+}
+
+function goBack(){
+  if(isDirty){
+    const ok=confirm('Є незбережені зміни виробу. Вийти без збереження?');
+    if(!ok) return;
+  }
+  history.back();
+}
+
+init();
+</script>
+</body>
+</html>

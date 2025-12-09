@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Деталь</title>
+  <style>
+    body{
+      margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1d283a 0,#020617 55%);
+      color:#e5e7eb;min-height:100vh;display:flex;justify-content:center;
+      align-items:flex-start;padding:24px;
+    }
+    .card{
+      width:600px;background:#020617;border-radius:18px;padding:18px 22px 24px;
+      box-shadow:0 10px 25px rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.28);
+    }
+    h1{margin:0 0 6px;font-size:20px;}
+    .sub{font-size:12px;color:#9ca3af;margin-bottom:12px;}
+    label{font-size:12px;color:#9ca3af;display:block;margin-bottom:2px;}
+    input{
+      width:100%;border-radius:8px;border:1px solid rgba(148,163,184,0.35);
+      padding:6px 8px;background:rgba(15,23,42,0.9);color:#e5e7eb;font:inherit;outline:none;
+      margin-bottom:8px;
+    }
+    button{
+      font:inherit;border-radius:8px;padding:7px 13px;border:none;cursor:pointer;
+      background:linear-gradient(135deg,#38bdf8,#22c55e);color:#020617;font-weight:600;
+      box-shadow:0 8px 20px rgba(56,189,248,0.4);margin-right:8px;margin-top:4px;
+    }
+    .secondary{background:rgba(148,163,184,0.18);color:#e5e7eb;box-shadow:none;}
+    .link{font-size:12px;color:#38bdf8;cursor:pointer;text-decoration:underline;
+      margin-top:10px;display:inline-block;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Нова деталь</h1>
+    <div class="sub" id="subtitle">Номер деталі буде згенеровано автоматично при збереженні.</div>
+
+    <label>Назва деталі</label>
+    <input id="name" placeholder="Бічна стінка" required>
+
+    <label>Розміри</label>
+    <input id="dim" placeholder="2000×400×18">
+
+    <label>Автор зміни</label>
+    <input id="author" placeholder="ПІБ / ініціали" required>
+
+    <label>Коментар до зміни</label>
+    <input id="comment" placeholder="Опис зміни (обов’язково)" required>
+
+    <button onclick="saveDetail()">Зберегти</button>
+    <button class="secondary" onclick="goBack()">Повернутись</button>
+
+    <div class="link" onclick="location.href='details_list.html'">← До списку деталей</div>
+  </div>
+
+<script>
+const KEY_DETAILS='pdm_details_v1';
+let currentDetailId=null;
+let isDirty=false;
+
+function loadDetails(){const s=localStorage.getItem(KEY_DETAILS);return s?JSON.parse(s):[];}
+function saveDetails(a){localStorage.setItem(KEY_DETAILS,JSON.stringify(a));}
+
+function genNumber(){
+  const list=loadDetails();
+  if(!list.length) return "00001";
+  const max=Math.max(...list.map(x=>Number(x.number||"0")));
+  return String(max+1).padStart(5,'0');
+}
+function getDetailIdFromUrl(){
+  const p=new URLSearchParams(location.search);
+  return p.get('detailId') ? Number(p.get('detailId')) : null;
+}
+
+function init(){
+  currentDetailId=getDetailIdFromUrl();
+  const name=document.getElementById('name');
+  const dim=document.getElementById('dim');
+  const author=document.getElementById('author');
+  const comment=document.getElementById('comment');
+  [name,dim,author,comment].forEach(el=>el.addEventListener('input',()=>{isDirty=true;}));
+
+  if(currentDetailId){
+    const list=loadDetails();
+    const det=list.find(d=>d.id===currentDetailId);
+    if(det){
+      document.getElementById('title').textContent='Редагування деталі';
+      document.getElementById('subtitle').textContent='Номер: '+(det.number||'')+' · ревізія: '+(det.revision||det.history?.length||1);
+      name.value=det.name||'';
+      dim.value=det.dimensions||'';
+      author.value=det.history?.length ? det.history[det.history.length-1].author : '';
+      comment.value='';
+      isDirty=false;
+    }
+  }else{
+    author.value='';
+    comment.value='';
+  }
+}
+
+function saveDetail(){
+  const name=document.getElementById('name').value.trim();
+  const dim=document.getElementById('dim').value.trim();
+  const author=document.getElementById('author').value.trim();
+  const comment=document.getElementById('comment').value.trim();
+
+  if(!name){alert('Назва обовʼязкова');return;}
+  if(!author){alert('Автор обовʼязковий');return;}
+  if(!comment){alert('Коментар до зміни обовʼязковий');return;}
+
+  const list=loadDetails();
+  let det;
+  const today=new Date().toISOString().slice(0,10);
+
+  if(currentDetailId){
+    det=list.find(d=>d.id===currentDetailId);
+    if(det){
+      if(!Array.isArray(det.history)) det.history=[];
+      const nextRev=(det.revision||det.history.length||0)+1;
+
+      det.name=name;
+      det.dimensions=dim;
+      det.revision=nextRev;
+
+      det.history.push({
+        rev:nextRev,
+        date:today,
+        author,
+        comment
+      });
+    }
+  }else{
+    const nextId=list.length?Math.max(...list.map(x=>x.id))+1:1;
+    const number=genNumber();
+    det={
+      id:nextId,
+      number,
+      name,
+      dimensions:dim,
+      article:'',
+      revision:1,
+      history:[{rev:1,date:today,author,comment}]
+    };
+    list.push(det);
+  }
+
+  saveDetails(list);
+  isDirty=false;
+  alert('Зміни по деталі збережено (ревізія '+det.revision+').');
+  location.href='details_list.html';
+}
+
+function goBack(){
+  if(isDirty){
+    const ok=confirm('Є незбережені зміни деталі. Вийти без збереження?');
+    if(!ok) return;
+  }
+  history.back();
+}
+
+init();
+</script>
+</body>
+</html>

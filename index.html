@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Головна (вироби)</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background: #f8f9fa;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px;
+    }
+    .card {
+      width: 1100px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      border: 1px solid #e0e0e0;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #1d283a;
+    }
+    .sub {
+      font-size: 14px;
+      color: #6c757d;
+      margin-bottom: 16px;
+    }
+    label {
+      font-size: 14px;
+      color: #6c757d;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #ced4da;
+      padding: 8px 12px;
+      background: #fff;
+      color: #333;
+      font: inherit;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    button {
+      font: inherit;
+      border-radius: 8px;
+      padding: 8px 16px;
+      border: none;
+      cursor: pointer;
+      background: #007bff;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,123,255,0.2);
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+    .secondary {
+      background: #6c757d;
+      box-shadow: none;
+    }
+    .link {
+      font-size: 14px;
+      color: #007bff;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+    .list-container {
+      max-height: 500px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+    .list-container table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .list-container th, .list-container td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .list-container th {
+      background: #f8f9fa;
+      color: #6c757d;
+    }
+    .list-container tbody tr {
+      background: #fff;
+    }
+    .list-container tbody tr:nth-child(even) {
+      background: #f8f9fa;
+    }
+    .pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #007bff;
+      color: #fff;
+      border: none;
+    }
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropbtn {
+      font: inherit;
+      border-radius: 8px;
+      padding: 8px 16px;
+      border: none;
+      cursor: pointer;
+      background: #007bff;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,123,255,0.2);
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background: #fff;
+      min-width: 190px;
+      z-index: 1;
+      border: 1px solid #ced4da;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .dropdown-content a {
+      color: #333;
+      padding: 10px 12px;
+      text-decoration: none;
+      display: block;
+      font-size: 13px;
+    }
+    .dropdown-content a:hover {
+      background: #f8f9fa;
+    }
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+    .option-row {
+      background: #f8f9fa;
+      font-size: 12px;
+      border-top: 1px solid #e0e0e0;
+    }
+    .option-row td {
+      padding: 8px 12px;
+    }
+    .option-row .pill {
+      background: #28a745;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Вироби</h1>
+    <div class="sub">Головна сторінка PDM: список виробів. Всі переходи через кнопку «Дії».</div>
+
+    <div class="dropdown">
+      <button class="dropbtn">Дії</button>
+      <div class="dropdown-content">
+        <a href="customers.html">Замовники</a>
+        <a href="details_list.html">Деталі</a>
+        <a href="product_edit.html">Створити / змінити виріб</a>
+        <a href="option_edit.html">Додати опцію</a>
+      </div>
+    </div>
+
+    <div>
+      <input id="search" placeholder="Пошук по коду або назві" oninput="render()">
+      <select id="customerFilter" onchange="render()">
+        <option value="">Усі замовники</option>
+      </select>
+      <label>
+        <input type="checkbox" id="showOptions" onchange="render()"> Показати опції
+      </label>
+      <span id="info" style="font-size:14px;color:#6c757d;"></span>
+    </div>
+
+    <div class="list-container">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:120px;">Код виробу</th>
+            <th>Назва</th>
+            <th style="width:180px;">Замовник</th>
+            <th style="width:110px;">Опції</th>
+            <th style="width:110px;">Деталі</th>
+          </tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const KEY_CUSTOMERS='pdm_customers_v1';
+    const KEY_PRODUCTS='pdm_products_v1';
+
+    function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s ? JSON.parse(s) : [];}
+    function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s ? JSON.parse(s) : [];}
+
+    function fillCustomerFilter(){
+      const sel=document.getElementById('customerFilter');
+      const list=loadCustomers();
+      const current=sel.value;
+      sel.innerHTML='<option value="">Усі замовники</option>'+
+        list.map(c=>`<option value="${c.id}">${c.code} · ${c.name}</option>`).join('');
+      if(list.some(c=>String(c.id)===current)) sel.value=current;
+    }
+
+    function render(){
+      const body=document.getElementById('body');
+      const search=document.getElementById('search').value.trim().toLowerCase();
+      const filterCust=document.getElementById('customerFilter').value;
+      const showOptions=document.getElementById('showOptions').checked;
+
+      const customers=loadCustomers();
+      const mapCust=Object.fromEntries(customers.map(c=>[c.id,c]));
+      const products=loadProducts();
+
+      const optionsMap={};
+      products.forEach(p=>{
+        if(p.productId){
+          if(!optionsMap[p.productId]) optionsMap[p.productId]=[];
+          optionsMap[p.productId].push(p);
+        }
+      });
+
+      const list=products.filter(p=>{
+        const t=!search || p.name.toLowerCase().includes(search) || String(p.code).includes(search);
+        const f=!filterCust || String(p.customerId)===filterCust;
+        return t && f && !p.productId;
+      });
+
+      document.getElementById('info').textContent='Виробів: '+list.length;
+
+      body.innerHTML='';
+      list.forEach(p=>{
+        const c=mapCust[p.customerId];
+        const custStr=c?`${c.code} · ${c.name}`:'—';
+        const tr=document.createElement('tr');
+        tr.id=`prod-${p.id}`;
+        tr.innerHTML=
+          `<td>${p.code}</td>
+           <td>${p.name}</td>
+           <td>${custStr}</td>
+           <td>
+             <button class="secondary" onclick="toggleOptions(${p.id})">Опції</button>
+           </td>
+           <td>
+             <button class="secondary" onclick="location.href='product_details.html?productId=${p.id}'">
+               Деталі
+             </button>
+           </td>`;
+        body.appendChild(tr);
+
+        if(showOptions && optionsMap[p.id]){
+          optionsMap[p.id].forEach(opt=>{
+            const optRow=document.createElement('tr');
+            optRow.id=`opt-${opt.id}`;
+            optRow.className='option-row';
+            optRow.innerHTML=
+              `<td>${opt.code}</td>
+               <td>${opt.name}</td>
+               <td>${custStr}</td>
+               <td><span class="pill">Опція</span></td>
+               <td>
+                 <button class="secondary" onclick="location.href='product_details.html?productId=${opt.id}'">
+                   Деталі
+                 </button>
+               </td>`;
+            body.appendChild(optRow);
+          });
+        }
+      });
+    }
+
+    function toggleOptions(productId){
+      const rows=document.querySelectorAll(`[id^="opt-"]`);
+      rows.forEach(r=>r.remove());
+      const products=loadProducts();
+      const options=products.filter(p=>p.productId===productId);
+      if(options.length){
+        const parentRow=document.getElementById(`prod-${productId}`);
+        options.forEach(opt=>{
+          const tr=document.createElement('tr');
+          tr.id=`opt-${opt.id}`;
+          tr.className='option-row';
+          const c=document.getElementById(`prod-${productId}`).cells[2].textContent;
+          tr.innerHTML=
+            `<td>${opt.code}</td>
+             <td>${opt.name}</td>
+             <td>${c}</td>
+             <td><span class="pill">Опція</span></td>
+             <td>
+               <button class="secondary" onclick="location.href='product_details.html?productId=${opt.id}'">
+                 Деталі
+               </button>
+             </td>`;
+          parentRow.parentNode.insertBefore(tr, parentRow.nextSibling);
+        });
+      }
+    }
+
+    fillCustomerFilter();
+    render();
+  </script>
+</body>
+</html>

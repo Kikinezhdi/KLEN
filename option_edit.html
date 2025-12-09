@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Опція</title>
+  <style>
+    body{
+      margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1d283a 0,#020617 55%);
+      color:#e5e7eb;min-height:100vh;display:flex;justify-content:center;
+      align-items:flex-start;padding:24px;
+    }
+    .card{
+      width:650px;background:#020617;border-radius:18px;padding:18px 22px 24px;
+      box-shadow:0 10px 25px rgba(15,23,42,0.8);
+      border:1px solid rgba(148,163,184,0.28);
+    }
+    h1{margin:0 0 6px;font-size:20px;}
+    .sub{font-size:12px;color:#9ca3af;margin-bottom:12px;}
+    label{font-size:12px;color:#9ca3af;display:block;margin-bottom:2px;}
+    input{
+      width:100%;border-radius:8px;border:1px solid rgba(148,163,184,0.35);
+      padding:6px 8px;background:rgba(15,23,42,0.9);color:#e5e7eb;
+      font:inherit;outline:none;margin-bottom:8px;
+    }
+    button{
+      font:inherit;border-radius:8px;padding:7px 13px;border:none;cursor:pointer;
+      background:linear-gradient(135deg,#38bdf8,#22c55e);color:#020617;font-weight:600;
+      box-shadow:0 8px 20px rgba(56,189,248,0.4);margin-right:8px;margin-top:4px;
+    }
+    .secondary{background:rgba(148,163,184,0.18);color:#e5e7eb;box-shadow:none;}
+    .link{font-size:12px;color:#38bdf8;cursor:pointer;text-decoration:underline;
+      margin-top:10px;display:inline-block;}
+    .pill{
+      padding:2px 7px;border-radius:999px;font-size:11px;
+      background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);
+      color:#bae6fd;
+    }
+    .dropdown{
+      position:relative;display:block;margin-bottom:8px;
+    }
+    .dropdown-input{
+      width:100%;border-radius:8px;border:1px solid rgba(148,163,184,0.35);
+      padding:6px 8px;background:rgba(15,23,42,0.9);color:#e5e7eb;
+      font:inherit;outline:none;
+    }
+    .dropdown-list{
+      position:absolute;top:100%;left:0;right:0;background:#020617;border:1px solid rgba(148,163,184,0.35);
+      border-radius:8px;max-height:200px;overflow-y:auto;z-index:10;
+    }
+    .dropdown-item{
+      padding:6px 8px;cursor:pointer;font-size:13px;
+    }
+    .dropdown-item:hover{background:rgba(30,64,175,0.65);}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Створити опцію</h1>
+    <div class="sub">
+      Оберіть виріб та номер опції. Номер генерується автоматично.
+    </div>
+
+    <label>Виріб</label>
+    <div class="dropdown">
+      <input id="searchProduct" class="dropdown-input" placeholder="Пошук по коду або назві">
+      <div id="dropdownList" class="dropdown-list" style="display:none;"></div>
+    </div>
+
+    <input id="productId" type="hidden">
+    <input id="productName" type="hidden">
+    <input id="customerId" type="hidden">
+
+    <label>Номер опції (3 цифри)</label>
+    <input id="optionNumber" placeholder="001" readonly>
+
+    <label>Назва опції</label>
+    <input id="optionName" placeholder="Назва опції">
+
+    <div id="optionInfo" style="font-size:12px;color:#9ca3af;margin-bottom:8px;"></div>
+
+    <button onclick="saveOption()">Зберегти</button>
+    <button class="secondary" onclick="goBack()">Повернутись</button>
+
+    <div class="link" onclick="location.href='index.html'">← До списку виробів</div>
+  </div>
+
+<script>
+const KEY_PRODUCTS='pdm_products_v1';
+const KEY_CUSTOMERS='pdm_customers_v1';
+
+function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s?JSON.parse(s):[];}
+function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s?JSON.parse(s):[];}
+function saveProducts(a){localStorage.setItem(KEY_PRODUCTS,JSON.stringify(a));}
+
+function formatOpt(num){
+  return String(num).padStart(3,'0');
+}
+
+function genNextOpt(productId){
+  const products=loadProducts();
+  const options=products.filter(p=>p.productId===productId);
+  if(!options.length) return '001';
+  const max=Math.max(...options.map(p=>Number(p.optionNumber||'0')));
+  return formatOpt(max+1);
+}
+
+function filterProducts(){
+  const search=document.getElementById('searchProduct').value.trim().toLowerCase();
+  const products=loadProducts();
+  const filtered=products.filter(p=>!search ||
+    (p.code||'').includes(search) || (p.name||'').toLowerCase().includes(search));
+  showDropdownList(filtered);
+}
+
+function showDropdownList(list){
+  const dropdown=document.getElementById('dropdownList');
+  dropdown.innerHTML='';
+  if(list.length===0){
+    dropdown.style.display='none';
+    return;
+  }
+  dropdown.style.display='block';
+  list.forEach(p=>{
+    const div=document.createElement('div');
+    div.className='dropdown-item';
+    div.textContent=`${p.code} · ${p.name}`;
+    div.onclick=()=>{
+      document.getElementById('searchProduct').value=p.name;
+      document.getElementById('productId').value=p.id;
+      document.getElementById('productName').value=p.name;
+      document.getElementById('customerId').value=p.customerId;
+      dropdown.style.display='none';
+      updateOptionInfo();
+    };
+    dropdown.appendChild(div);
+  });
+}
+
+function updateOptionInfo(){
+  const prodId=Number(document.getElementById('productId').value);
+  const products=loadProducts();
+  const p=products.find(x=>x.id===prodId);
+  if(p){
+    const nextOpt=genNextOpt(prodId);
+    document.getElementById('optionNumber').value=nextOpt;
+    const optCode=p.code+'-'+nextOpt;
+    document.getElementById('optionInfo').innerHTML=
+      'Код опції: <span class="pill">'+optCode+'</span>';
+    if(!document.getElementById('optionName').value){
+      document.getElementById('optionName').value=p.name+' (опція '+nextOpt+')';
+    }
+  }else{
+    document.getElementById('optionNumber').value='';
+    document.getElementById('optionInfo').innerHTML='';
+  }
+}
+
+function init(){
+  document.getElementById('searchProduct').addEventListener('input',filterProducts);
+  document.addEventListener('click',e=>{
+    if(e.target!==document.getElementById('searchProduct')){
+      document.getElementById('dropdownList').style.display='none';
+    }
+  });
+}
+
+function saveOption(){
+  const prodId=Number(document.getElementById('productId').value);
+  const optNum=document.getElementById('optionNumber').value;
+  const optName=document.getElementById('optionName').value.trim();
+  const custId=Number(document.getElementById('customerId').value);
+  if(!prodId || !optNum || !optName || !custId){alert('Оберіть виріб та вкажіть назву опції');return;}
+  const products=loadProducts();
+  const p=products.find(x=>x.id===prodId);
+  if(!p){alert('Виріб не знайдено');return;}
+
+  const optCode=p.code+'-'+optNum;
+  const newOption={
+    id:products.length?Math.max(...products.map(x=>x.id))+1:1,
+    code:optCode,
+    productId:p.id,
+    customerId:custId,
+    optionNumber:optNum,
+    name:optName,
+    version:'1.0',
+    status:'Активний',
+    detailLines:[]
+  };
+  products.push(newOption);
+  saveProducts(products);
+  alert('Опція збережена: '+optCode+' · '+newOption.name);
+  location.href='index.html';
+}
+
+function goBack(){
+  history.back();
+}
+
+init();
+</script>
+</body>
+</html>

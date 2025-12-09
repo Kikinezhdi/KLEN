@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>PDM – Деталі виробу</title>
+  <style>
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#1d283a 0,#020617 55%);color:#e5e7eb;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px;}
+    .card{width:1100px;background:#020617;border-radius:18px;padding:18px 22px 24px;box-shadow:0 10px 25px rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.28);}
+    h1{margin:0 0 6px;font-size:20px;}
+    .sub{font-size:12px;color:#9ca3af;margin-bottom:12px;}
+    button{font:inherit;border-radius:8px;padding:7px 13px;border:none;cursor:pointer;background:linear-gradient(135deg,#38bdf8,#22c55e);color:#020617;font-weight:600;box-shadow:0 8px 20px rgba(56,189,248,0.4);margin-right:8px;margin-bottom:6px;}
+    .secondary{background:rgba(148,163,184,0.18);color:#e5e7eb;box-shadow:none;}
+    .link{font-size:12px;color:#38bdf8;cursor:pointer;text-decoration:underline;margin-bottom:8px;display:inline-block;}
+    table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+    th,td{padding:4px 6px;border-bottom:1px solid rgba(15,23,42,0.95);}
+    th{text-align:left;background:#020617;color:#9ca3af;}
+    tbody tr{background:rgba(15,23,42,0.85);}
+    tbody tr:nth-child(even){background:rgba(15,23,42,0.75);}
+    .layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px;}
+    input{border-radius:8px;border:1px solid rgba(148,163,184,0.35);padding:6px 8px;background:rgba(15,23,42,0.9);color:#e5e7eb;font:inherit;outline:none;margin-bottom:6px;width:100%;}
+    .pill{padding:2px 7px;border-radius:999px;font-size:11px;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;}
+    .empty{font-size:12px;color:#9ca3af;text-align:center;padding:10px;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="link" onclick="goBack()">← До списку виробів</span>
+    <h1 id="title">Деталі виробу</h1>
+    <div class="sub" id="subtitle"></div>
+
+    <div>
+      <button class="secondary" onclick="saveChanges()">Зберегти зміни</button>
+    </div>
+
+    <div class="layout">
+      <!-- Ліва панель: позиції у виробі -->
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px;">
+          Позиції у виробі
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40px;">Поз.</th>
+              <th style="width:70px;">№ деталі</th>
+              <th>Назва</th>
+              <th>Розміри</th>
+              <th style="width:80px;">Ревізія</th>
+              <th style="width:60px;">Дія</th>
+            </tr>
+          </thead>
+          <tbody id="prodBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Права панель: список усіх деталей для додавання -->
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px;">
+          Доступні деталі
+        </div>
+        <input id="searchDetail" placeholder="Пошук по назві або номеру" oninput="renderAllDetails()">
+        <span id="dInfo" style="font-size:11px;color:#9ca3af;"></span>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px;">№</th>
+              <th>Назва</th>
+              <th>Розміри</th>
+              <th style="width:80px;">Ревізія</th>
+              <th style="width:70px;">Дія</th>
+            </tr>
+          </thead>
+          <tbody id="allBody"></tbody>
+        </table>
+        <div id="emptyMsg" class="empty" style="display:none;">Немає співпадінь</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const KEY_PRODUCTS='pdm_products_v1';
+const KEY_DETAILS='pdm_details_v1';
+const KEY_CUSTOMERS='pdm_customers_v1';
+
+let product=null;
+let detailLines=[];
+let isDirty=false;
+
+function loadProducts(){const s=localStorage.getItem(KEY_PRODUCTS);return s?JSON.parse(s):[];}
+function saveProducts(a){localStorage.setItem(KEY_PRODUCTS,JSON.stringify(a));}
+function loadDetails(){const s=localStorage.getItem(KEY_DETAILS);return s?JSON.parse(s):[];}
+function loadCustomers(){const s=localStorage.getItem(KEY_CUSTOMERS);return s?JSON.parse(s):[];}
+
+function getProductId(){
+  const p=new URLSearchParams(location.search);
+  return Number(p.get('productId')||0);
+}
+
+function init(){
+  const id=getProductId();
+  if(!id){alert('Немає productId в адресі');return;}
+  const products=loadProducts();
+  const customers=loadCustomers();
+  product=products.find(p=>p.id===id);
+  if(!product){alert('Виріб не знайдено');return;}
+
+  if(Array.isArray(product.detailLines)){
+    detailLines=product.detailLines.map(l=>({lineNo:l.lineNo,detailId:l.detailId}));
+  }else if(Array.isArray(product.detailIds)){
+    detailLines=product.detailIds.map((id,idx)=>({lineNo:idx+1,detailId:id}));
+  }else{
+    detailLines=[];
+  }
+
+  const cust=customers.find(c=>c.id===product.customerId);
+  document.getElementById('title').textContent='Деталі виробу: '+product.name;
+  document.getElementById('subtitle').textContent=
+    `Код ${product.code} · замовник ${cust?(cust.code+' · '+cust.name):'—'} · позицій: ${detailLines.length}`;
+
+  renderProdDetails();
+  renderAllDetails();
+}
+
+function renderProdDetails(){
+  const body=document.getElementById('prodBody');
+  const all=loadDetails();
+  const map=Object.fromEntries(all.map(d=>[d.id,d]));
+  body.innerHTML='';
+  detailLines
+    .sort((a,b)=>a.lineNo-b.lineNo)
+    .forEach(line=>{
+      const d=map[line.detailId];
+      if(!d) return;
+      const tr=document.createElement('tr');
+      tr.innerHTML=
+        `<td>${line.lineNo}</td>
+         <td>${d.number||''}</td>
+         <td>${d.name}</td>
+         <td>${d.dimensions||''}</td>
+         <td>${d.revision||d.history?.length||1}</td>
+         <td><button class="secondary" style="padding:3px 6px;font-size:11px;" onclick="removeLine(${line.lineNo})">–</button></td>`;
+      body.appendChild(tr);
+    });
+  document.getElementById('subtitle').textContent=
+    `Код ${product.code} · позицій у виробі: ${detailLines.length}`;
+}
+
+function renderAllDetails(){
+  const body=document.getElementById('allBody');
+  const empty=document.getElementById('emptyMsg');
+  const search=document.getElementById('searchDetail').value.trim().toLowerCase();
+  const list=loadDetails().filter(d=>{
+    return !search ||
+      (d.name||'').toLowerCase().includes(search) ||
+      (d.number||'').toLowerCase().includes(search);
+  });
+  document.getElementById('dInfo').textContent='Деталей у довіднику: '+list.length;
+  body.innerHTML='';
+  if(list.length===0){
+    empty.style.display='block';
+  }else{
+    empty.style.display='none';
+    list.forEach(d=>{
+      const count=detailLines.filter(l=>l.detailId===d.id).length;
+      const tr=document.createElement('tr');
+      tr.innerHTML=
+        `<td>${d.number||''}</td>
+         <td>${d.name}</td>
+         <td>${d.dimensions||''}</td>
+         <td>${d.revision||d.history?.length||1}</td>
+         <td>
+           ${count
+            ? `<span class="pill">${count} раз(и)</span>
+               <button class="secondary" style="padding:3px 6px;font-size:11px;margin-left:4px;" onclick="addDetail(${d.id})">＋</button>`
+            : `<button class="secondary" style="padding:3px 6px;font-size:11px;" onclick="addDetail(${d.id})">＋</button>`}
+         </td>`;
+      body.appendChild(tr);
+    });
+  }
+}
+
+function addDetail(id){
+  const nextLine=detailLines.length?Math.max(...detailLines.map(l=>l.lineNo))+1:1;
+  detailLines.push({lineNo:nextLine,detailId:id});
+  isDirty=true;
+  renderProdDetails();
+  renderAllDetails();
+}
+
+function removeLine(lineNo){
+  detailLines=detailLines.filter(l=>l.lineNo!==lineNo);
+  detailLines.forEach((l,idx)=>l.lineNo=idx+1);
+  isDirty=true;
+  renderProdDetails();
+  renderAllDetails();
+}
+
+function saveChanges(){
+  const products=loadProducts();
+  const p=products.find(x=>x.id===product.id);
+  if(!p){alert('Виріб не знайдено');return;}
+  p.detailLines=detailLines.map(l=>({lineNo:l.lineNo,detailId:l.detailId}));
+  saveProducts(products);
+  isDirty=false;
+  alert('Зміни по деталях виробу збережено.');
+}
+
+function goBack(){
+  if(isDirty){
+    const ok=confirm('Є незбережені зміни по деталях. Вийти без збереження?');
+    if(!ok) return;
+  }
+  location.href='index.html';
+}
+
+init();
+</script>
+</body>
+</html>
